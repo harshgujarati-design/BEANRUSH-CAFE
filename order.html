@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Order online | Beanrush Cafe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a class="logo" href="index.html">Beanrush<small>Cafe</small></a><nav><a href="index.html">Home</a><a href="menu.html">Menu</a><a href="order.html" class=on aria-current=page>Order</a><a href="about.html">About</a><a href="visit.html">Visit</a></nav></header>
+<main>
+<section class="ord">
+<div class="ord-menu">
+<h2>Order online</h2>
+<p class="lead">Pick your items, add your details and place the order. We start preparing it right away.</p>
+<div class="tabs" id="tabs" role="group" aria-label="Menu categories"></div>
+<div id="items"></div>
+</div>
+<aside class="cart" id="cart" aria-label="Your order">
+<h3>Your order</h3>
+<div id="lines"><p class="empty">Your cart is empty. Tap Add on any item.</p></div>
+<div class="tot"><span>Total</span><b id="total">₹0</b></div>
+<form id="f" autocomplete="on">
+<label>Your name<input id="nm" required maxlength="40" autocomplete="name"></label>
+<label>Phone number<input id="ph" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" title="Enter a 10 digit phone number" autocomplete="tel"></label>
+<label>Order type<select id="ty"><option>Dine-in</option><option>Takeaway</option></select></label>
+<label id="tbl">Table number<input id="tb" maxlength="6" inputmode="numeric"></label>
+<label>Note for the kitchen (optional)<textarea id="nt" rows="2" maxlength="200"></textarea></label>
+<button class="btn" type="submit">Place order</button>
+</form>
+<div id="msg" role="status" aria-live="polite"></div>
+<div class="trk"><label>Track your order<input id="tid" placeholder="Order ID, for example BR-1001"></label><button class="btn o2" id="tbtn" type="button">Check status</button><div id="tres" role="status" aria-live="polite"></div></div>
+</aside>
+</section>
+<a class="bar" href="#cart" id="bar">View cart · <span id="bc">0</span> items · <b id="bt">₹0</b></a>
+</main>
+<footer><span>© 2026 Beanrush Cafe</span><span>Photos via Unsplash and Pexels.</span></footer>
+<script src="menu-data.js"></script>
+<script src="orders.js"></script>
+<script>
+const dec=s=>{const t=document.createElement('textarea');t.innerHTML=s;return t.value};
+const $=id=>document.getElementById(id);
+const cats=[];let n=0;
+Object.keys(M).forEach(k=>{const rows=[];M[k].forEach(i=>{if(typeof i==='string')rows.push({sub:dec(i)});else rows.push({id:'i'+(n++),name:dec(i[0]),price:i[1],desc:i[2]||'',g:!!i[3]})});cats.push({name:dec(k),rows})});
+const byId={};cats.forEach(c=>c.rows.forEach(r=>{if(r.id)byId[r.id]=r}));
+const cart={};let cur=0;
+function drawTabs(){$('tabs').innerHTML=cats.map((c,i)=>'<button type="button" class="tab" data-i="'+i+'" aria-pressed="'+(i===cur)+'">'+esc(c.name)+'</button>').join('')}
+function drawItems(){$('items').innerHTML=cats[cur].rows.map(r=>r.sub?'<div class="sub">'+esc(r.sub)+'</div>':'<div class="oi"><div class="nm"><b>'+(r.g?'<i class="dot"></i>':'')+esc(r.name)+'</b>'+(r.desc?'<small>'+esc(r.desc)+'</small>':'')+'</div><span class="pr">₹'+r.price+'</span><button type="button" class="add" data-id="'+r.id+'" aria-label="Add '+esc(r.name)+'">Add</button></div>').join('')}
+function total(){return Object.keys(cart).reduce((s,id)=>s+byId[id].price*cart[id],0)}
+function count(){return Object.keys(cart).reduce((s,id)=>s+cart[id],0)}
+function drawCart(){
+const ids=Object.keys(cart);
+$('lines').innerHTML=ids.length?ids.map(id=>{const r=byId[id];return '<div class="ln"><span>'+esc(r.name)+'</span><span class="qt"><button type="button" class="q" data-d="-1" data-id="'+id+'" aria-label="Remove one '+esc(r.name)+'">−</button><b>'+cart[id]+'</b><button type="button" class="q" data-d="1" data-id="'+id+'" aria-label="Add one '+esc(r.name)+'">+</button></span><span class="pr">₹'+(r.price*cart[id])+'</span></div>'}).join(''):'<p class="empty">Your cart is empty. Tap Add on any item.</p>';
+$('total').textContent='₹'+total();$('bc').textContent=count();$('bt').textContent='₹'+total();
+}
+function say(t,err){$('msg').innerHTML=t?'<div class="msg'+(err?' err':'')+'">'+t+'</div>':''}
+$('tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;cur=+b.dataset.i;drawTabs();drawItems()};
+$('items').onclick=e=>{const b=e.target.closest('.add');if(!b)return;cart[b.dataset.id]=(cart[b.dataset.id]||0)+1;say('');drawCart()};
+$('lines').onclick=e=>{const b=e.target.closest('.q');if(!b)return;const id=b.dataset.id;cart[id]+=+b.dataset.d;if(cart[id]<=0)delete cart[id];drawCart()};
+$('ty').onchange=()=>{const d=$('ty').value==='Dine-in';$('tbl').hidden=!d;$('tb').required=d};
+$('tb').required=true;
+$('f').onsubmit=e=>{
+e.preventDefault();
+if(!count()){say('Add at least one item to place your order.',1);return}
+const o={name:$('nm').value.trim(),phone:$('ph').value.trim(),type:$('ty').value,table:$('ty').value==='Dine-in'?$('tb').value.trim():'',note:$('nt').value.trim(),items:Object.keys(cart).map(id=>({name:byId[id].name,price:byId[id].price,qty:cart[id]})),total:total(),status:'New',time:new Date().toISOString()};
+const r=BR.add(o);
+if(!r){say('We could not save your order. Allow site storage in your browser and try again.',1);return}
+try{localStorage.setItem('beanrush_last',r.id)}catch(x){}
+Object.keys(cart).forEach(k=>delete cart[k]);drawCart();$('f').reset();$('tb').required=true;$('tbl').hidden=false;
+say('Order placed. Your order ID is <b>'+esc(r.id)+'</b>. Keep it to track your order.');
+$('tid').value=r.id;
+};
+function track(){
+let v=$('tid').value.trim().toUpperCase();if(/^\d+$/.test(v))v='BR-'+v;
+if(!v){$('tres').innerHTML='';return}
+const o=BR.all().find(x=>x.id===v);
+$('tres').innerHTML=o?'<div class="msg">'+esc(o.id)+' for '+esc(o.name)+': <b>'+esc(o.status)+'</b></div>':'<div class="msg err">No order found with this ID on this device.</div>';
+}
+$('tbtn').onclick=track;
+try{const l=localStorage.getItem('beanrush_last');if(l){$('tid').value=l;track()}}catch(x){}
+setInterval(()=>{if($('tid').value.trim())track()},4000);
+drawTabs();drawItems();drawCart();
+</script>
+</body></html>
