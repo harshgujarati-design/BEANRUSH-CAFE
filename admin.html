@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin | Beanrush Cafe</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a class="logo" href="index.html">Beanrush<small>Cafe</small></a><nav><a href="index.html">Home</a><a href="menu.html">Menu</a><a href="order.html">Order</a><a href="about.html">About</a><a href="visit.html">Visit</a></nav></header>
+<main>
+<section class="adm" id="app" hidden>
+<div class="adm-top"><div><h2>Orders</h2><p class="lead">New orders show up here automatically.</p></div>
+<div class="acts"><button class="ab" id="clr" type="button">Clear all orders</button><button class="ab" id="out" type="button">Log out</button></div></div>
+<div class="stats" id="stats"></div>
+<div class="tabs" id="ft" role="group" aria-label="Filter orders"></div>
+<div class="ocards" id="orders"></div>
+</section>
+<section class="login" id="gate">
+<h2>Admin login</h2>
+<label>Password<input id="pw" type="password" autocomplete="current-password"></label>
+<button class="btn" id="go" type="button">Log in</button>
+<div id="gm" role="alert"></div>
+</section>
+</main>
+<footer><span>© 2026 Beanrush Cafe</span><span>Photos via Unsplash and Pexels.</span></footer>
+<script src="orders.js"></script>
+<script>
+const PASS='beanrush123';
+const $=id=>document.getElementById(id);
+const ST=['New','Preparing','Ready','Completed','Cancelled'];
+const NEXT={New:'Preparing',Preparing:'Ready',Ready:'Completed'};
+let filter='All';
+function authed(){try{return sessionStorage.getItem('br_admin')==='1'}catch(e){return false}}
+function enter(){$('gate').hidden=true;$('app').hidden=false;render()}
+function login(){if($('pw').value===PASS){try{sessionStorage.setItem('br_admin','1')}catch(e){}enter()}else{$('gm').innerHTML='<div class="msg err">Wrong password. Try again.</div>'}}
+$('go').onclick=login;$('pw').onkeydown=e=>{if(e.key==='Enter')login()};
+$('out').onclick=()=>{try{sessionStorage.removeItem('br_admin')}catch(e){}location.reload()};
+$('clr').onclick=()=>{if(confirm('Delete all orders? This cannot be undone.')){BR.clear();render()}};
+$('ft').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;filter=b.dataset.f;render()};
+$('orders').onclick=e=>{
+const b=e.target.closest('[data-act]');if(!b)return;
+const id=b.dataset.id,a=b.dataset.act;
+if(a==='del'){if(confirm('Delete order '+id+'?')){BR.remove(id)}}else BR.setStatus(id,a);
+render();
+};
+function fmt(t){return new Date(t).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}
+function render(){
+if($('app').hidden)return;
+const all=BR.all().slice().sort((a,b)=>b.n-a.n);
+const cnt=s=>all.filter(o=>o.status===s).length;
+const sales=all.filter(o=>o.status==='Completed').reduce((s,o)=>s+o.total,0);
+$('stats').innerHTML='<div class="stat"><b>'+all.length+'</b>Total orders</div><div class="stat"><b>'+cnt('New')+'</b>New</div><div class="stat"><b>'+(cnt('Preparing')+cnt('Ready'))+'</b>In progress</div><div class="stat"><b>₹'+sales+'</b>Completed sales</div>';
+$('ft').innerHTML=['All'].concat(ST).map(s=>'<button type="button" class="tab" data-f="'+s+'" aria-pressed="'+(s===filter)+'">'+s+' ('+(s==='All'?all.length:cnt(s))+')</button>').join('');
+const list=all.filter(o=>filter==='All'||o.status===filter);
+$('orders').innerHTML=list.length?list.map(o=>{
+const acts=(NEXT[o.status]?'<button class="ab pri" data-act="'+NEXT[o.status]+'" data-id="'+esc(o.id)+'">Mark '+NEXT[o.status]+'</button>':'')+((o.status!=='Completed'&&o.status!=='Cancelled')?'<button class="ab" data-act="Cancelled" data-id="'+esc(o.id)+'">Cancel</button>':'')+'<button class="ab" data-act="del" data-id="'+esc(o.id)+'">Delete</button>';
+return '<article class="oc"><div class="oh"><b>'+esc(o.id)+'</b><span class="st '+esc(o.status)+'">'+esc(o.status)+'</span></div><div class="meta">'+fmt(o.time)+'</div><div><b>'+esc(o.name)+'</b> · '+esc(o.phone)+'</div><div>'+esc(o.type)+(o.table?', table '+esc(o.table):'')+'</div><ul class="ol">'+o.items.map(i=>'<li><span>'+i.qty+' × '+esc(i.name)+'</span><span>₹'+(i.qty*i.price)+'</span></li>').join('')+'</ul>'+(o.note?'<div class="note">Note: '+esc(o.note)+'</div>':'')+'<div class="oh tt"><span>Total</span><b>₹'+o.total+'</b></div><div class="oact">'+acts+'</div></article>'}).join(''):'<p class="empty2">No orders here yet.</p>';
+}
+window.addEventListener('storage',render);setInterval(render,3000);
+if(authed())enter();
+</script>
+</body></html>
